@@ -18,15 +18,15 @@ describe("extractThreadIdFromHash", () => {
   });
 
   it("extracts valid thread ID from standard inbox thread hash", () => {
-    expect(extractThreadIdFromHash("#inbox/FMfcgzGvWzLpXmNq123456789")).toBe("FMfcgzGvWzLpXmNq123456789");
+    expect(extractThreadIdFromHash("#inbox/19f18706ee8a2749")).toBe("19f18706ee8a2749");
   });
 
   it("extracts valid thread ID from category/label thread hash", () => {
-    expect(extractThreadIdFromHash("#label/Work/FMfcgzGvWzLpXmNq123456789")).toBe(
-      "FMfcgzGvWzLpXmNq123456789",
+    expect(extractThreadIdFromHash("#label/Work/19f18706ee8a2749")).toBe(
+      "19f18706ee8a2749",
     );
-    expect(extractThreadIdFromHash("#search/query/FMfcgzGvWzLpXmNq123456789")).toBe(
-      "FMfcgzGvWzLpXmNq123456789",
+    expect(extractThreadIdFromHash("#search/query/19f18706ee8a2749")).toBe(
+      "19f18706ee8a2749",
     );
   });
 
@@ -50,7 +50,7 @@ describe("parseThreadId", () => {
   });
 
   it("parses standard Gmail alphanumeric IDs", () => {
-    expect(parseThreadId("FMfcgzGvWzLpXmNq123456789")).toBe("FMfcgzGvWzLpXmNq123456789");
+    expect(parseThreadId("19f18706ee8a2749")).toBe("19f18706ee8a2749");
   });
 
   it("returns null for invalid or empty values", () => {
@@ -68,9 +68,9 @@ describe("getThreadIdFromLocationAndDom", () => {
   });
 
   it("prefers location hash if hash contains valid thread ID", () => {
-    window.location.hash = "#inbox/FMfcgzGvWzLpXmNq123456789";
+    window.location.hash = "#inbox/19f18706ee8a2749";
     document.body.innerHTML = '<span data-thread-id="#thread-f:9999999999999999999"></span>';
-    expect(getThreadIdFromLocationAndDom()).toBe("FMfcgzGvWzLpXmNq123456789");
+    expect(getThreadIdFromLocationAndDom()).toBe("19f18706ee8a2749");
   });
 
   it("prefers active conversation subject header (h2) over inbox table rows (tr.zA)", () => {

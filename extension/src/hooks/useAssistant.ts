@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   api,
   config,
+  GenerateRepliesRequest,
   GenerateRepliesResponse,
   Length,
   setAuthToken,
@@ -40,28 +41,71 @@ export function useSession() {
     try {
       const { authorization_url } = await api.startGoogleAuth();
 
-      let token: string | null = null;
-
-      if (typeof chrome !== "undefined" && chrome.identity?.launchWebAuthFlow) {
-        const redirectUrl = await chrome.identity.launchWebAuthFlow({
-          url: authorization_url,
-          interactive: true,
-        });
-        if (redirectUrl) {
-          const urlObj = new URL(redirectUrl);
-          token = urlObj.searchParams.get("token") || urlObj.searchParams.get("code");
+      // ── Upfront URL validation ────────────────────────────────────────────
+      // If the backend env is misconfigured (empty GOOGLE_CLIENT_ID), the URL
+      // will be missing client_id and Google will show "invalid_request" instead
+      // of the consent screen.  Surface this as a clear developer-facing error.
+      if (!authorization_url) {
+        throw new Error("Backend returned an empty authorization URL. Check backend logs.");
+      }
+      if (!authorization_url.startsWith("https://accounts.google.com")) {
+        // Mock mode or unexpected URL — skip the OAuth window
+        if (config.useMockApi) {
+          await setAuthToken("mock_session_token_dev2026");
+          const s = await api.getSession();
+          setSession(s);
+          return;
         }
+        throw new Error(`Unexpected authorization URL: "${authorization_url}"`);
+      }
+      const parsed = new URL(authorization_url);
+      if (!parsed.searchParams.get("client_id")) {
+        throw new Error(
+          "Backend OAuth URL is missing client_id. " +
+          "Ensure GOOGLE_CLIENT_ID is set in backend/.env and the container was restarted.",
+        );
+      }
+      // ─────────────────────────────────────────────────────────────────────
+
+      if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) {
+        throw new Error("Chrome extension API is not available.");
       }
 
-      // Fallback for mock mode or test environment
-      if (!token && config.useMockApi) {
-        token = "mock_session_token_dev2026";
-      }
+      // Delegate the auth window to the background service worker (see background.ts).
+      // The background opens a popup window, waits for the backend callback to load,
+      // reads the JWT from the page body, stores it, then broadcasts AUTH_COMPLETE.
+      const token = await new Promise<string>((resolve, reject) => {
+        const TIMEOUT_MS = 5 * 60 * 1000; // 5-minute ceiling
 
-      if (token) {
-        await setAuthToken(token);
-      }
+        const timer = setTimeout(() => {
+          cleanupListener();
+          reject(new Error("Sign-in timed out. Please try again."));
+        }, TIMEOUT_MS);
 
+        function cleanupListener() {
+          clearTimeout(timer);
+          chrome.runtime.onMessage.removeListener(onAuthComplete);
+        }
+
+        function onAuthComplete(msg: { type?: string; token?: string; error?: string }) {
+          if (msg?.type !== "AUTH_COMPLETE") return;
+          cleanupListener();
+          if (msg.token) {
+            resolve(msg.token);
+          } else {
+            reject(new Error(msg.error ?? "Authentication failed."));
+          }
+        }
+
+        chrome.runtime.onMessage.addListener(onAuthComplete);
+
+        // Tell the background to open the auth popup.
+        void chrome.runtime.sendMessage({ type: "LAUNCH_AUTH", authorization_url });
+      });
+
+      // Background already wrote the token to chrome.storage.local, but we
+      // also call setAuthToken to keep localStorage in sync for non-Chrome envs.
+      await setAuthToken(token);
       const updatedSession = await api.getSession();
       setSession(updatedSession);
     } catch (err) {
@@ -175,6 +219,7 @@ export function useThreadContext(threadId: string | null) {
 export function useGenerateReplies(threadId: string | null, fingerprint?: string) {
   const [tone, setTone] = useState<Tone>("professional");
   const [length, setLength] = useState<Length>("medium");
+  const [language, setLanguage] = useState<string>("en");
   const [instruction, setInstruction] = useState("");
   const [result, setResult] = useState<GenerateRepliesResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -198,26 +243,30 @@ export function useGenerateReplies(threadId: string | null, fingerprint?: string
     setLoading(true);
     setError(null);
     try {
-      const response = await api.generateReplies({
+      const payload: GenerateRepliesRequest = {
         thread_id: threadId,
         tone,
         length,
-        instruction: instruction.trim() || undefined,
+        language,
+        ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
         thread_fingerprint: fingerprint,
-      });
+      };
+      const response = await api.generateReplies(payload);
       setResult(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generation failed");
     } finally {
       setLoading(false);
     }
-  }, [threadId, tone, length, instruction, fingerprint, loading]);
+  }, [threadId, tone, length, language, instruction, fingerprint, loading]);
 
   return {
     tone,
     setTone,
     length,
     setLength,
+    language,
+    setLanguage,
     instruction,
     setInstruction,
     result,

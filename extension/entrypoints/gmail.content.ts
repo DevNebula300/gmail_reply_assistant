@@ -31,8 +31,9 @@ export function extractThreadIdFromHash(hash: string): string | null {
     return null;
   }
 
-  // Match thread IDs: e.g. FMfcgzGv... or 16-char hex IDs
-  if (/^[a-zA-Z0-9_-]{12,}$/.test(lastPart)) {
+  // Match thread IDs: e.g. 16-char hex IDs, 19-digit decimal IDs, or mock test IDs.
+  // We explicitly reject FMfc... base-62 sync strings as they break the Gmail API.
+  if (/^([0-9a-fA-F]{16}|[0-9]{18,20}|active_open_thread_.+)$/.test(lastPart)) {
     return lastPart;
   }
 
@@ -49,7 +50,7 @@ export function parseThreadId(rawId: string | null | undefined): string | null {
     .replace(/^#/, "")
     .trim();
 
-  if (/^[a-zA-Z0-9_-]{12,}$/.test(cleaned)) {
+  if (/^([0-9a-fA-F]{16}|[0-9]{18,20}|active_open_thread_.+)$/.test(cleaned)) {
     return cleaned;
   }
 

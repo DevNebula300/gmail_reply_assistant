@@ -2,7 +2,7 @@ const DEFAULT_BASE_URL = "http://localhost:8000";
 
 export const config = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
-  useMockApi: (import.meta.env.VITE_USE_MOCK_API ?? "true") === "true",
+  useMockApi: (import.meta.env.VITE_USE_MOCK_API ?? "false") === "true",
 };
 
 export type Tone = "professional" | "friendly" | "concise" | "formal" | "casual";
@@ -37,6 +37,18 @@ export interface ReplySuggestion {
   id: string;
   text: string;
   warnings?: SafetyWarning[];
+}
+
+/** Matches OpenAPI schema: GenerateRepliesRequest (required: thread_id, tone, length) */
+export interface GenerateRepliesRequest {
+  thread_id: string;
+  tone: Tone;
+  length: Length;
+  /** BCP-47 language tag; defaults to "en" on the backend if omitted. */
+  language?: string;
+  /** User objective such as "decline politely". */
+  instruction?: string;
+  thread_fingerprint?: string;
 }
 
 export interface GenerateRepliesResponse {
@@ -206,13 +218,7 @@ export const api = {
         })
       : request<ThreadContext>(`/threads/${threadId}`),
 
-  generateReplies: (payload: {
-    thread_id: string;
-    tone: Tone;
-    length: Length;
-    instruction?: string;
-    thread_fingerprint?: string;
-  }) =>
+  generateReplies: (payload: GenerateRepliesRequest) =>
     config.useMockApi
       ? Promise.resolve({
           ...MOCK_REPLIES,
