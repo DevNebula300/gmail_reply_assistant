@@ -276,3 +276,90 @@ export function useGenerateReplies(threadId: string | null, fingerprint?: string
   };
 }
 
+export function usePreferences() {
+  const [preferences, setPreferences] = useState<import("../lib/api-client").StyleProfile | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.getStyleProfile();
+      setPreferences(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load preferences");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const save = useCallback(async (newPrefs: import("../lib/api-client").StyleProfile) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const data = await api.updateStyleProfile(newPrefs);
+      setPreferences(data);
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save preferences");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
+  return { preferences, loading, saving, error, load, save };
+}
+
+export function useRewrite() {
+  const [result, setResult] = useState<import("../lib/api-client").RewriteDraftResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const rewrite = useCallback(async (text: string, mode: import("../lib/api-client").RewriteMode) => {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = { text, mode };
+      const response = await api.rewriteDraft(payload);
+      setResult(response);
+      return response;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Rewrite failed");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [loading]);
+
+  return { result, loading, error, rewrite };
+}
+
+export function useDrafts() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const upsert = useCallback(async (payload: import("../lib/api-client").UpsertDraftRequest) => {
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await api.upsertDraft(payload);
+      return response;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save draft");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [loading]);
+
+  return { loading, error, upsert };
+}

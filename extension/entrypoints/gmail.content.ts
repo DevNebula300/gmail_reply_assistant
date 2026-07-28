@@ -208,6 +208,31 @@ export default defineContentScript({
     const observer = new MutationObserver(debouncedCheck);
     observer.observe(document.body, { childList: true, subtree: true });
 
+    if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+      chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.type === "INSERT_TEXT" && message.text) {
+          // Find the active compose box (usually the last one opened if multiple)
+          const composeBoxes = document.querySelectorAll<HTMLElement>('div[role="textbox"][aria-label*="Message Body"], div[role="textbox"][aria-label*="Message body"], .Am.Al.editable');
+          const targetBox = composeBoxes.length > 0 ? composeBoxes[composeBoxes.length - 1] : null;
+
+          if (targetBox) {
+            targetBox.focus();
+            
+            // Format newlines to HTML line breaks
+            const htmlText = message.text.replace(/\n/g, '<br>');
+            document.execCommand('insertHTML', false, htmlText);
+            
+            // Dispatch input event for Gmail to register the change
+            targetBox.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+            
+            sendResponse({ success: true });
+          } else {
+            sendResponse({ success: false, error: "Compose box not found. Please click Reply in Gmail first." });
+          }
+        }
+      });
+    }
+
     // Initial check
     checkActiveThread();
   },

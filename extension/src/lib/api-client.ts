@@ -59,6 +59,48 @@ export interface GenerateRepliesResponse {
   thread_fingerprint?: string;
 }
 
+export type RewriteMode =
+  | "professionalize"
+  | "shorten"
+  | "expand"
+  | "simplify"
+  | "translate"
+  | "correct_grammar";
+
+export interface RewriteDraftRequest {
+  text: string;
+  mode: RewriteMode;
+  language?: string;
+}
+
+export interface RewriteDraftResponse {
+  text: string;
+  warnings?: SafetyWarning[];
+}
+
+export interface UpsertDraftRequest {
+  thread_id: string;
+  body: string;
+  draft_id?: string;
+  thread_fingerprint?: string;
+}
+
+export interface UpsertDraftResponse {
+  draft_id: string;
+  thread_id: string;
+}
+
+export interface StyleProfile {
+  default_tone?: Tone;
+  default_length?: Length;
+  greeting?: string;
+  sign_off?: string;
+  formality?: number;
+  directness?: number;
+  phrases_to_avoid?: string[];
+}
+
+
 export interface UserSession {
   user_id: string;
   email: string;
@@ -229,6 +271,48 @@ export const api = {
         })
       : request<GenerateRepliesResponse>("/replies/generate", {
           method: "POST",
+          body: JSON.stringify(payload),
+        }),
+
+  rewriteDraft: (payload: RewriteDraftRequest) =>
+    config.useMockApi
+      ? Promise.resolve<RewriteDraftResponse>({
+          text: `[Rewritten (${payload.mode})] ${payload.text}`,
+        })
+      : request<RewriteDraftResponse>("/replies/rewrite", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }),
+
+  upsertDraft: (payload: UpsertDraftRequest) =>
+    config.useMockApi
+      ? Promise.resolve<UpsertDraftResponse>({
+          draft_id: payload.draft_id ?? `draft_${Date.now()}`,
+          thread_id: payload.thread_id,
+        })
+      : request<UpsertDraftResponse>("/drafts", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }),
+
+  getStyleProfile: () =>
+    config.useMockApi
+      ? Promise.resolve<StyleProfile>({
+          default_tone: "professional",
+          default_length: "medium",
+          greeting: "Hi",
+          sign_off: "Best regards",
+          formality: 3,
+          directness: 3,
+          phrases_to_avoid: [],
+        })
+      : request<StyleProfile>("/preferences/style"),
+
+  updateStyleProfile: (payload: StyleProfile) =>
+    config.useMockApi
+      ? Promise.resolve<StyleProfile>(payload)
+      : request<StyleProfile>("/preferences/style", {
+          method: "PUT",
           body: JSON.stringify(payload),
         }),
 };
