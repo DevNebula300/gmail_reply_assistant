@@ -85,8 +85,8 @@ class ReplySuggestion(BaseModel):
 
 class GenerateRepliesRequest(BaseModel):
     thread_id: str
-    tone: Tone
-    length: Length
+    tone: Tone | None = None
+    length: Length | None = None
     language: str = "en"
     instruction: str | None = None
     thread_fingerprint: str | None = None

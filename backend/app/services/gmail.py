@@ -8,10 +8,8 @@ Responsibilities
 """
 
 from __future__ import annotations
-
 import logging
-from datetime import UTC
-
+from datetime import UTC, datetime
 from fastapi import HTTPException
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.credentials import Credentials
@@ -19,14 +17,10 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-
 from app.config import get_settings
 from app.models.oauth_token import OAuthToken
 from app.security import decrypt_token, encrypt_token
-
 logger = logging.getLogger(__name__)
-
-
 async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credentials:
     """Load, (optionally refresh), and return Google OAuth credentials.
 
@@ -60,7 +54,6 @@ async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credential
         client_id=settings.google_client_id,
         client_secret=settings.google_client_secret,
         scopes=settings.gmail_scope_list,
-        expiry=token_row.expires_at.replace(tzinfo=None) if token_row.expires_at else None,
     )
     if credentials.expired or not credentials.valid:
         if not refresh_token:
@@ -86,12 +79,9 @@ async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credential
 
     return credentials
 
-
 def build_gmail_service(credentials: Credentials):
     """Build and return a Gmail API service resource."""
     return build("gmail", "v1", credentials=credentials, cache_discovery=False)
-
-
 def fetch_raw_thread(service, thread_id: str) -> dict:
     """Fetch a full Gmail thread.
 
@@ -113,7 +103,12 @@ def fetch_raw_thread(service, thread_id: str) -> dict:
     HTTPException(502)  — unexpected Gmail API error.
     """
     try:
-        return service.users().threads().get(userId="me", id=thread_id, format="full").execute()
+        return (
+            service.users()
+            .threads()
+            .get(userId="me", id=thread_id, format="full")
+            .execute()
+        )
     except HttpError as exc:
         if exc.resp.status == 404:
             raise HTTPException(

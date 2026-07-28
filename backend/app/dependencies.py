@@ -1,6 +1,6 @@
 """Shared FastAPI dependencies."""
 
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Depends
 
 from app.schemas import UserSession
 from app.security import decode_access_token
@@ -41,3 +41,29 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
+
+
+import time
+from redis.asyncio import Redis
+from app.db.redis import get_redis
+from app.config import get_settings
+
+async def check_rate_limit(
+    user: UserSession = Depends(get_current_user),
+    redis_client: Redis = Depends(get_redis)
+):
+    settings = get_settings()
+    limit = settings.rate_limit_generate_per_hour
+    
+    current_hour = int(time.time() // 3600)
+    key = f"rate_limit:{user.user_id}:{current_hour}"
+    
+    current_count = await redis_client.incr(key)
+    if current_count == 1:
+        await redis_client.expire(key, 3600)
+        
+    if current_count > limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
+        )
