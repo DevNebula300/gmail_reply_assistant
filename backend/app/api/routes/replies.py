@@ -41,7 +41,7 @@ async def generate_replies(
 
     result = await db.execute(select(Preference).where(Preference.user_id == user.user_id))
     pref = result.scalars().first()
-    
+
     style_profile = StyleProfile()
     if pref:
         style_profile = StyleProfile(

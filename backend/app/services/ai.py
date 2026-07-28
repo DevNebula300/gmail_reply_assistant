@@ -29,7 +29,7 @@ async def generate_suggestions(
     prompt = f"Subject: {thread_context.subject}\n"
     for msg in thread_context.messages:
         prompt += f"From: {msg.from_}\n{msg.body}\n"
-    
+
     prompt += f"\nTone: {tone}\nLength: {length}\n"
     if style_profile.greeting:
         prompt += f"Greeting: Use '{style_profile.greeting}'\n"

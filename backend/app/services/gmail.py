@@ -25,6 +25,8 @@ from app.models.oauth_token import OAuthToken
 from app.security import decrypt_token, encrypt_token
 
 logger = logging.getLogger(__name__)
+
+
 async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credentials:
     """Load, (optionally refresh), and return Google OAuth credentials.
 
@@ -83,9 +85,12 @@ async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credential
 
     return credentials
 
+
 def build_gmail_service(credentials: Credentials):
     """Build and return a Gmail API service resource."""
     return build("gmail", "v1", credentials=credentials, cache_discovery=False)
+
+
 def fetch_raw_thread(service, thread_id: str) -> dict:
     """Fetch a full Gmail thread.
 
@@ -107,12 +112,7 @@ def fetch_raw_thread(service, thread_id: str) -> dict:
     HTTPException(502)  — unexpected Gmail API error.
     """
     try:
-        return (
-            service.users()
-            .threads()
-            .get(userId="me", id=thread_id, format="full")
-            .execute()
-        )
+        return service.users().threads().get(userId="me", id=thread_id, format="full").execute()
     except HttpError as exc:
         if exc.resp.status == 404:
             raise HTTPException(

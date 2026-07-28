@@ -46,22 +46,22 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
+
+
 async def check_rate_limit(
-    user: UserSession = Depends(get_current_user),
-    redis_client: Redis = Depends(get_redis)
+    user: UserSession = Depends(get_current_user), redis_client: Redis = Depends(get_redis)
 ):
     settings = get_settings()
     limit = settings.rate_limit_generate_per_hour
-    
+
     current_hour = int(time.time() // 3600)
     key = f"rate_limit:{user.user_id}:{current_hour}"
-    
+
     current_count = await redis_client.incr(key)
     if current_count == 1:
         await redis_client.expire(key, 3600)
-        
+
     if current_count > limit:
         raise HTTPException(
-            status_code=429,
-            detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
+            status_code=429, detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
         )
