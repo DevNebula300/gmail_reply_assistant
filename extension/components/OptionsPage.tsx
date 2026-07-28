@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePreferences } from "../src/hooks/useAssistant";
 
 const TONES = ["professional", "friendly", "concise", "formal", "casual"] as const;
 const LENGTHS = ["short", "medium", "detailed"] as const;
@@ -20,28 +21,54 @@ const DEFAULT_PREFERENCES: StylePreferences = {
 };
 
 export function OptionsPage() {
-  const [preferences, setPreferences] = useState<StylePreferences>(DEFAULT_PREFERENCES);
+  const { preferences, loading, saving, save } = usePreferences();
+  const [localPrefs, setLocalPrefs] = useState<StylePreferences>(DEFAULT_PREFERENCES);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (preferences) {
+      setLocalPrefs({
+        defaultTone: preferences.default_tone ?? "professional",
+        defaultLength: preferences.default_length ?? "medium",
+        greeting: preferences.greeting ?? "",
+        signOff: preferences.sign_off ?? "",
+        phrasesToAvoid: preferences.phrases_to_avoid?.join("\n") ?? "",
+      });
+    }
+  }, [preferences]);
 
   const updateField = <K extends keyof StylePreferences>(
     key: K,
     value: StylePreferences[K],
   ) => {
-    setPreferences((prev) => ({ ...prev, [key]: value }));
+    setLocalPrefs((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
   };
 
-  const handleSave = () => {
-    // TODO(phase-5): persist via PUT /preferences/style instead of local state only
-    setSaved(true);
+  const handleSave = async () => {
+    const success = await save({
+      default_tone: localPrefs.defaultTone,
+      default_length: localPrefs.defaultLength,
+      greeting: localPrefs.greeting,
+      sign_off: localPrefs.signOff,
+      phrases_to_avoid: localPrefs.phrasesToAvoid.split("\n").filter((p) => p.trim() !== ""),
+    });
+    if (success) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    }
   };
+
+  if (loading) {
+    return <div className="p-4 text-sm text-slate-500">Loading preferences...</div>;
+  }
 
   return (
     <div className="min-h-screen p-4">
       <header className="mb-4">
         <h1 className="text-lg font-semibold text-slate-900">Reply Assistant Settings</h1>
         <p className="text-xs text-slate-500">
-          Phase 1 scaffold — preferences are local only and not yet persisted.
+          Preferences are synced to your account.
         </p>
       </header>
 
@@ -53,7 +80,7 @@ export function OptionsPage() {
             Default tone
             <select
               className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
-              value={preferences.defaultTone}
+              value={localPrefs.defaultTone}
               onChange={(e) =>
                 updateField("defaultTone", e.target.value as StylePreferences["defaultTone"])
               }
@@ -69,7 +96,7 @@ export function OptionsPage() {
             Default length
             <select
               className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
-              value={preferences.defaultLength}
+              value={localPrefs.defaultLength}
               onChange={(e) =>
                 updateField("defaultLength", e.target.value as StylePreferences["defaultLength"])
               }
@@ -89,7 +116,7 @@ export function OptionsPage() {
             type="text"
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
             placeholder='e.g. "Hi [Name],"'
-            value={preferences.greeting}
+            value={localPrefs.greeting}
             onChange={(e) => updateField("greeting", e.target.value)}
           />
         </label>
@@ -100,7 +127,7 @@ export function OptionsPage() {
             type="text"
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
             placeholder='e.g. "Best regards,"'
-            value={preferences.signOff}
+            value={localPrefs.signOff}
             onChange={(e) => updateField("signOff", e.target.value)}
           />
         </label>
@@ -111,21 +138,22 @@ export function OptionsPage() {
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
             rows={3}
             placeholder="One phrase per line"
-            value={preferences.phrasesToAvoid}
+            value={localPrefs.phrasesToAvoid}
             onChange={(e) => updateField("phrasesToAvoid", e.target.value)}
           />
         </label>
 
         <button
           type="button"
-          onClick={handleSave}
-          className="w-full rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          onClick={() => void handleSave()}
+          disabled={saving}
+          className="w-full rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          Save preferences
+          {saving ? "Saving..." : "Save preferences"}
         </button>
         {saved && (
           <p className="mt-2 text-xs text-green-700">
-            Saved locally. Backend sync arrives in Phase 5.
+            Preferences saved successfully.
           </p>
         )}
       </section>

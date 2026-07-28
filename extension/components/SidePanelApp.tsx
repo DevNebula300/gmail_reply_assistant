@@ -10,6 +10,8 @@ import {
   useGenerateReplies,
   useSession,
   useThreadContext,
+  useRewrite,
+  useDrafts,
 } from "../src/hooks/useAssistant";
 import { ReplySuggestion } from "../src/lib/api-client";
 
@@ -32,9 +34,49 @@ export function SidePanelApp() {
     await generateState.generate();
   };
 
-  const handleSelectSuggestion = (suggestion: ReplySuggestion) => {
+
+  const { rewrite, loading: rewriteLoading } = useRewrite();
+  const { upsert, loading: draftLoading } = useDrafts();
+  const [rewriteMode, setRewriteMode] = useState<import("../src/lib/api-client").RewriteMode>("professionalize");
+
+  const handleSelectSuggestion = async (suggestion: ReplySuggestion) => {
     setSelectedText(suggestion.text);
-    // TODO(phase-5): Insert into Gmail compose editor or save as draft
+    
+    if (typeof chrome !== "undefined" && chrome.tabs) {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: "INSERT_TEXT",
+          text: suggestion.text,
+        });
+      }
+    }
+  };
+
+  const handleRewrite = async () => {
+    if (!selectedText) return;
+    const res = await rewrite(selectedText, rewriteMode);
+    if (res?.text) {
+      setSelectedText(res.text);
+      if (typeof chrome !== "undefined" && chrome.tabs) {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tab?.id) {
+          chrome.tabs.sendMessage(tab.id, {
+            type: "INSERT_TEXT",
+            text: res.text,
+          });
+        }
+      }
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!selectedText || !threadId) return;
+    await upsert({
+      thread_id: threadId,
+      body: selectedText,
+      thread_fingerprint: context?.fingerprint,
+    });
   };
 
   if (sessionLoading) {
@@ -141,13 +183,42 @@ export function SidePanelApp() {
 
       {selectedText && (
         <section className="rounded-lg border border-green-200 bg-green-50 p-3">
-          <h2 className="mb-1 text-sm font-semibold text-green-900">Selected draft</h2>
-          <pre className="whitespace-pre-wrap font-sans text-sm text-green-900 leading-relaxed">
+          <h2 className="mb-2 text-sm font-semibold text-green-900">Selected draft</h2>
+          <pre className="whitespace-pre-wrap font-sans text-sm text-green-900 leading-relaxed mb-3">
             {selectedText}
           </pre>
-          <p className="mt-2 text-xs text-green-700">
-            Phase 5 will insert this into Gmail or save as a draft.
-          </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <select
+                className="flex-1 rounded border border-green-300 px-2 py-1 text-xs text-green-800"
+                value={rewriteMode}
+                onChange={(e) => setRewriteMode(e.target.value as any)}
+                disabled={rewriteLoading}
+              >
+                <option value="professionalize">Professionalize</option>
+                <option value="shorten">Shorten</option>
+                <option value="expand">Expand</option>
+                <option value="simplify">Simplify</option>
+                <option value="correct_grammar">Correct Grammar</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => void handleRewrite()}
+                disabled={rewriteLoading}
+                className="rounded bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                {rewriteLoading ? "Rewriting..." : "Rewrite"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              disabled={draftLoading}
+              className="w-full rounded border border-green-600 px-3 py-1 text-xs font-medium text-green-700 hover:bg-green-100 disabled:opacity-50"
+            >
+              {draftLoading ? "Saving..." : "Save as backend draft (Phase 5)"}
+            </button>
+          </div>
         </section>
       )}
     </div>

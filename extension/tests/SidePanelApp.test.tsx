@@ -42,6 +42,17 @@ vi.mock("../src/hooks/useAssistant", () => ({
     error: null,
     generate: vi.fn(),
   })),
+  useRewrite: vi.fn(() => ({
+    result: null,
+    loading: false,
+    error: null,
+    rewrite: vi.fn(),
+  })),
+  useDrafts: vi.fn(() => ({
+    loading: false,
+    error: null,
+    upsert: vi.fn(),
+  })),
 }));
 
 describe("SidePanelApp", () => {
