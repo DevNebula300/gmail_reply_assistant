@@ -1,7 +1,12 @@
 """Shared FastAPI dependencies."""
 
-from fastapi import Header, HTTPException, Depends
+import time
 
+from fastapi import Depends, Header, HTTPException
+from redis.asyncio import Redis
+
+from app.config import get_settings
+from app.db.redis import get_redis
 from app.schemas import UserSession
 from app.security import decode_access_token
 
@@ -41,13 +46,6 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
-
-
-import time
-from redis.asyncio import Redis
-from app.db.redis import get_redis
-from app.config import get_settings
-
 async def check_rate_limit(
     user: UserSession = Depends(get_current_user),
     redis_client: Redis = Depends(get_redis)

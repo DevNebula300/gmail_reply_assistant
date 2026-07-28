@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routes.threads import _build_thread_context
 from app.db.database import get_db
-from app.dependencies import get_current_user, check_rate_limit
+from app.dependencies import check_rate_limit, get_current_user
 from app.schemas import (
     GenerateRepliesRequest,
     GenerateRepliesResponse,
@@ -19,7 +19,11 @@ from app.services.mock_data import get_mock_rewrite_response
 router = APIRouter(prefix="/replies", tags=["replies"])
 
 
-@router.post("/generate", response_model=GenerateRepliesResponse, dependencies=[Depends(check_rate_limit)])
+@router.post(
+    "/generate",
+    response_model=GenerateRepliesResponse,
+    dependencies=[Depends(check_rate_limit)],
+)
 async def generate_replies(
     payload: GenerateRepliesRequest,
     user: UserSession = Depends(get_current_user),
@@ -31,8 +35,9 @@ async def generate_replies(
     thread_ctx = _build_thread_context(raw)
 
     from sqlalchemy.future import select
+
     from app.models.preference import Preference
-    from app.schemas import StyleProfile, Tone, Length
+    from app.schemas import Length, StyleProfile, Tone
 
     result = await db.execute(select(Preference).where(Preference.user_id == user.user_id))
     pref = result.scalars().first()

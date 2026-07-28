@@ -1,5 +1,6 @@
+from collections.abc import AsyncGenerator
+
 import redis.asyncio as redis
-from typing import AsyncGenerator
 
 from app.config import get_settings
 

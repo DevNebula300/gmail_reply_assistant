@@ -8,8 +8,10 @@ Responsibilities
 """
 
 from __future__ import annotations
+
 import logging
-from datetime import UTC, datetime
+from datetime import UTC
+
 from fastapi import HTTPException
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.credentials import Credentials
@@ -17,9 +19,11 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+
 from app.config import get_settings
 from app.models.oauth_token import OAuthToken
 from app.security import decrypt_token, encrypt_token
+
 logger = logging.getLogger(__name__)
 async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credentials:
     """Load, (optionally refresh), and return Google OAuth credentials.
