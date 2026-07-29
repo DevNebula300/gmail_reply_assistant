@@ -3,14 +3,12 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-
 from app.db.database import get_db
 from app.dependencies import get_current_user
 from app.models.preference import Preference
 from app.schemas import Length, StyleProfile, Tone, UserSession
 
 router = APIRouter(prefix="/preferences", tags=["preferences"])
-
 _DEFAULT_PROFILE = StyleProfile(
     default_tone=Tone.PROFESSIONAL,
     default_length=Length.MEDIUM,
@@ -50,11 +48,9 @@ async def update_style_profile(
 ) -> StyleProfile:
     result = await db.execute(select(Preference).where(Preference.user_id == user.user_id))
     pref = result.scalars().first()
-
     if not pref:
         pref = Preference(user_id=user.user_id)
         db.add(pref)
-
     pref.default_tone = profile.default_tone
     pref.default_length = profile.default_length
     pref.greeting = profile.greeting
@@ -62,8 +58,6 @@ async def update_style_profile(
     pref.formality = profile.formality
     pref.directness = profile.directness
     pref.phrases_to_avoid = profile.phrases_to_avoid
-
     await db.commit()
     await db.refresh(pref)
-
     return profile

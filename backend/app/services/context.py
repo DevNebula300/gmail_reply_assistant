@@ -1,6 +1,5 @@
 import html
 import re
-
 from app.schemas import ThreadMessage
 
 
