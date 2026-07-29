@@ -122,13 +122,14 @@ async def google_auth_callback(request: Request, db: AsyncSession = Depends(get_
     credentials = flow.credentials
     try:
         id_info = id_token.verify_oauth2_token(
-            credentials.id_token,
-            google_requests.Request(),
+            credentials.id_token, 
+            google_requests.Request(), 
             settings.google_client_id,
-            clock_skew_in_seconds=60,
+            clock_skew_in_seconds=60
         )
     except ValueError as e:
         raise HTTPException(status_code=401, detail=f"Invalid ID token: {str(e)}")
+
     google_id = id_info.get("sub")
     email = id_info.get("email")
     name = id_info.get("name")

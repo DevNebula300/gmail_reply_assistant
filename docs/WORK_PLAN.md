@@ -78,8 +78,9 @@ This document maps the project proposal phases to concrete tasks in this reposit
 
 **Developer 1**
 
-- [ ] Insert selected text into Gmail compose editor
-- [ ] Rewrite actions on selected draft text
+- [x] Insert selected text into Gmail compose editor
+- [x] Rewrite actions on selected draft text
+
 
 **Developer 2**
 
