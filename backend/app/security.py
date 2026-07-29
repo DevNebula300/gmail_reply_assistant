@@ -1,8 +1,6 @@
 from datetime import UTC, datetime, timedelta
-
 from cryptography.fernet import Fernet
 from jose import jwt
-
 from app.config import get_settings
 
 ALGORITHM = "HS256"

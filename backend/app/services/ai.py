@@ -1,7 +1,7 @@
 from anthropic import AsyncAnthropic
-
 from app.config import get_settings
 from app.schemas import GenerateRepliesRequest, ReplySuggestion, StyleProfile, ThreadContext
+from app.services.safety import analyze_reply_safety
 
 
 async def generate_suggestions(
@@ -79,7 +79,14 @@ async def generate_suggestions(
         tool_choice={"type": "tool", "name": "generate_replies"},
     )
 
+    reply_suggestions = []
     for block in response.content:
         if block.type == "tool_use" and block.name == "generate_replies":
-            return [ReplySuggestion(**s) for s in block.input["suggestions"]]
-    return []
+            for s in block.input["suggestions"]:
+                suggestion = ReplySuggestion(**s)
+                suggestion.warnings = analyze_reply_safety(suggestion.text)
+                reply_suggestions.append(suggestion)
+            break
+
+    # The generation event is already logged as a metric in replies.py
+    return reply_suggestions

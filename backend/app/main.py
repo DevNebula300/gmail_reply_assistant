@@ -1,18 +1,18 @@
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from app.api.routes import auth, drafts, health, preferences, replies, threads
+from app.api.routes import auth, drafts, health, preferences, replies, threads, metrics
 from app.config import get_settings
+from app.db.database import engine
+from app.db.redis import redis_client
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    # TODO(phase-1): Initialize DB pool and Redis when ready
     yield
-    # TODO(phase-1): Close connections on shutdown
+    await engine.dispose()
+    await redis_client.aclose()
     _ = settings
 
 
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(replies.router)
     app.include_router(drafts.router)
     app.include_router(preferences.router)
+    app.include_router(metrics.router)
 
     return app
 

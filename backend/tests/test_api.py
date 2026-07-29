@@ -37,3 +37,9 @@ async def test_generate_replies_requires_auth(client):
 async def test_get_thread_context_requires_auth(client):
     response = await client.get("/threads/thread_test_123")
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_get_metrics_dashboard(client):
+    response = await client.get("/metrics/dashboard")
+    assert response.status_code == 401
