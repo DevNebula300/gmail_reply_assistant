@@ -1,7 +1,12 @@
+import logging
+
 from anthropic import AsyncAnthropic
+
 from app.config import get_settings
 from app.schemas import GenerateRepliesRequest, ReplySuggestion, StyleProfile, ThreadContext
 from app.services.safety import analyze_reply_safety
+
+logger = logging.getLogger(__name__)
 
 
 async def generate_suggestions(
@@ -45,39 +50,43 @@ async def generate_suggestions(
     if request_params.instruction:
         prompt += f"Instruction: {request_params.instruction}\n"
 
-    response = await client.messages.create(
-        model=settings.ai_model,
-        max_tokens=1024,
-        system=(
-            "Generate 3 distinct email reply suggestions matching "
-            "the specified style profile and instructions."
-        ),
-        messages=[{"role": "user", "content": prompt}],
-        tools=[
-            {
-                "name": "generate_replies",
-                "description": "Output 3 generated replies",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "suggestions": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "id": {"type": "string"},
-                                    "text": {"type": "string"},
+    try:
+        response = await client.messages.create(
+            model=settings.ai_model,
+            max_tokens=1024,
+            system=(
+                "Generate 3 distinct email reply suggestions matching "
+                "the specified style profile and instructions."
+            ),
+            messages=[{"role": "user", "content": prompt}],
+            tools=[
+                {
+                    "name": "generate_replies",
+                    "description": "Output 3 generated replies",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {
+                            "suggestions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {"type": "string"},
+                                        "text": {"type": "string"},
+                                    },
+                                    "required": ["id", "text"],
                                 },
-                                "required": ["id", "text"],
-                            },
-                        }
+                            }
+                        },
+                        "required": ["suggestions"],
                     },
-                    "required": ["suggestions"],
-                },
-            }
-        ],
-        tool_choice={"type": "tool", "name": "generate_replies"},
-    )
+                }
+            ],
+            tool_choice={"type": "tool", "name": "generate_replies"},
+        )
+    except Exception:
+        logger.error("api failure due to low usage or renewal")
+        raise
 
     reply_suggestions = []
     for block in response.content:
@@ -87,6 +96,4 @@ async def generate_suggestions(
                 suggestion.warnings = analyze_reply_safety(suggestion.text)
                 reply_suggestions.append(suggestion)
             break
-
-    # The generation event is already logged as a metric in replies.py
     return reply_suggestions

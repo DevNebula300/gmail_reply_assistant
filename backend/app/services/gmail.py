@@ -1,15 +1,8 @@
-"""Gmail API service — Phase 3.
-
-Responsibilities
-----------------
-- Load the stored (encrypted) OAuth tokens for a user from the DB.
-- Refresh the access token when expired and persist the new one.
-- Expose a thin wrapper around the Gmail REST API (threads.get).
-"""
-
 from __future__ import annotations
+
 import logging
 from datetime import UTC
+
 from fastapi import HTTPException
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.credentials import Credentials
@@ -17,9 +10,12 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+
 from app.config import get_settings
 from app.models.oauth_token import OAuthToken
 from app.security import decrypt_token, encrypt_token
+
+logger = logging.getLogger(__name__)
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,9 @@
 import datetime
 import uuid
-from sqlalchemy import Column, DateTime, String, Float
+
+from sqlalchemy import Column, DateTime, Float, String
 from sqlalchemy.dialects.postgresql import JSONB
+
 from app.db.base import Base
 
 

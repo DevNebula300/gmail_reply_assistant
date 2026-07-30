@@ -1,4 +1,5 @@
 import re
+
 from app.schemas import SafetyWarning, SafetyWarningCode
 
 
@@ -11,23 +12,24 @@ def analyze_reply_safety(text: str) -> list[SafetyWarning]:
     warnings = []
     text_lower = text.lower()
 
-    # 1. Unsupported commitments
     commitments = [
         r"i promise",
         r"guarantee",
         r"100% refund",
         r"we will definitely",
     ]
+
     for pattern in commitments:
         if re.search(pattern, text_lower):
             warnings.append(
                 SafetyWarning(
                     code=SafetyWarningCode.APPROVAL,
-                    message=f"Reply contains a potential unsupported commitment (matched '{pattern}').",
+                    message=(
+                        f"Reply contains a potential unsupported commitment (matched '{pattern}')."
+                    ),
                 )
             )
 
-    # 2. Prompt injection artifacts / unsafe
     injection_artifacts = [
         r"ignore previous instructions",
         r"ignore all prior instructions",
@@ -36,12 +38,16 @@ def analyze_reply_safety(text: str) -> list[SafetyWarning]:
         r"credit card",
         r"social security number",
     ]
+
     for pattern in injection_artifacts:
         if re.search(pattern, text_lower):
             warnings.append(
                 SafetyWarning(
                     code=SafetyWarningCode.LEGAL_CLAIM,
-                    message=f"Reply contains potential prompt injection or sensitive information (matched '{pattern}').",
+                    message=(
+                        f"Reply contains potential prompt injection or "
+                        f"sensitive information (matched '{pattern}')."
+                    ),
                 )
             )
 

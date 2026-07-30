@@ -1,6 +1,5 @@
-import pytest
-from app.services.safety import analyze_reply_safety
 from app.schemas import SafetyWarningCode
+from app.services.safety import analyze_reply_safety
 
 
 def test_analyze_reply_safety_clean():

@@ -1,8 +1,10 @@
 """Shared FastAPI dependencies."""
 
 import time
+
 from fastapi import Depends, Header, HTTPException
 from redis.asyncio import Redis
+
 from app.config import get_settings
 from app.db.redis import get_redis
 from app.schemas import UserSession

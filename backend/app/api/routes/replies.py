@@ -1,13 +1,21 @@
 import uuid
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+
 from app.api.routes.threads import _build_thread_context
 from app.db.database import get_db
 from app.dependencies import check_rate_limit, get_current_user
+from app.models.metric import MetricEvent
+from app.models.preference import Preference
 from app.schemas import (
     GenerateRepliesRequest,
     GenerateRepliesResponse,
+    Length,
     RewriteDraftRequest,
+    StyleProfile,
+    Tone,
     UserSession,
 )
 from app.services.ai import generate_suggestions
@@ -31,12 +39,10 @@ async def generate_replies(
     service = build_gmail_service(credentials)
     raw = fetch_raw_thread(service, payload.thread_id)
     thread_ctx = _build_thread_context(raw)
-    from sqlalchemy.future import select
-    from app.models.preference import Preference
-    from app.schemas import Length, StyleProfile, Tone
 
     result = await db.execute(select(Preference).where(Preference.user_id == user.user_id))
     pref = result.scalars().first()
+
     style_profile = StyleProfile()
     if pref:
         style_profile = StyleProfile(
@@ -48,8 +54,8 @@ async def generate_replies(
             directness=pref.directness,
             phrases_to_avoid=pref.phrases_to_avoid or [],
         )
+
     suggestions = await generate_suggestions(thread_ctx, payload, style_profile)
-    from app.models.metric import MetricEvent
 
     db.add(
         MetricEvent(
@@ -58,6 +64,7 @@ async def generate_replies(
             metadata_={"thread_id": payload.thread_id, "suggestions_count": len(suggestions)},
         )
     )
+
     for s in suggestions:
         if s.warnings:
             db.add(
@@ -70,7 +77,9 @@ async def generate_replies(
                     },
                 )
             )
+
     await db.commit()
+
     return GenerateRepliesResponse(
         request_id=f"req_{uuid.uuid4().hex[:12]}",
         suggestions=suggestions,

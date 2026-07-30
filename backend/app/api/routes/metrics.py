@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+
 from app.db.database import get_db
 from app.dependencies import get_current_user
 from app.models.metric import MetricEvent

@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import auth, drafts, health, preferences, replies, threads, metrics
+
+from app.api.routes import auth, drafts, health, metrics, preferences, replies, threads
 from app.config import get_settings
 from app.db.database import engine
 from app.db.redis import redis_client
