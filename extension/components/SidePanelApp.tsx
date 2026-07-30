@@ -5,6 +5,7 @@ import { ErrorState } from "./ErrorState";
 import { LoadingState } from "./LoadingState";
 import { ReplyControls } from "./ReplyControls";
 import { SuggestionList } from "./SuggestionList";
+import { SafetyWarnings } from "./SafetyWarnings";
 import {
   useActiveThread,
   useGenerateReplies,
@@ -28,9 +29,11 @@ export function SidePanelApp() {
   const { context, loading: contextLoading, error: contextError } = useThreadContext(threadId);
   const generateState = useGenerateReplies(threadId, context?.fingerprint);
   const [selectedText, setSelectedText] = useState<string | null>(null);
+  const [selectedWarnings, setSelectedWarnings] = useState<import("../src/lib/api-client").SafetyWarning[]>([]);
 
   const handleGenerate = async () => {
     setSelectedText(null);
+    setSelectedWarnings([]);
     await generateState.generate();
   };
 
@@ -41,6 +44,7 @@ export function SidePanelApp() {
 
   const handleSelectSuggestion = async (suggestion: ReplySuggestion) => {
     setSelectedText(suggestion.text);
+    setSelectedWarnings(suggestion.warnings || []);
     
     if (typeof chrome !== "undefined" && chrome.tabs) {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -58,6 +62,7 @@ export function SidePanelApp() {
     const res = await rewrite(selectedText, rewriteMode);
     if (res?.text) {
       setSelectedText(res.text);
+      setSelectedWarnings(res.warnings || []);
       if (typeof chrome !== "undefined" && chrome.tabs) {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         if (tab?.id) {
@@ -187,6 +192,9 @@ export function SidePanelApp() {
           <pre className="whitespace-pre-wrap font-sans text-sm text-green-900 leading-relaxed mb-3">
             {selectedText}
           </pre>
+          <div className="mb-3">
+            <SafetyWarnings warnings={selectedWarnings} />
+          </div>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <select

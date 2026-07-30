@@ -1,4 +1,5 @@
 import { ReplySuggestion } from "../src/lib/api-client";
+import { SafetyWarnings } from "./SafetyWarnings";
 
 interface Props {
   suggestions: ReplySuggestion[];
@@ -73,19 +74,7 @@ export function SuggestionList({
               <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed">
                 {suggestion.text}
               </pre>
-              {suggestion.warnings && suggestion.warnings.length > 0 && (
-                <ul className="mt-2.5 space-y-1">
-                  {suggestion.warnings.map((warning) => (
-                    <li
-                      key={`${suggestion.id}-${warning.code}`}
-                      className="flex items-start gap-1.5 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800 border border-amber-200/60"
-                    >
-                      <span className="shrink-0 font-bold">⚠️</span>
-                      <span>{warning.message}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <SafetyWarnings warnings={suggestion.warnings} />
             </li>
           );
         })}
