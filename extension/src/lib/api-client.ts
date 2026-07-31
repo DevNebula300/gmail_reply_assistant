@@ -2,9 +2,7 @@ const DEFAULT_BASE_URL = "http://localhost:8000";
 
 export const config = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
-  useMockApi:
-    (import.meta.env.VITE_USE_MOCK_API ??
-      (import.meta.env?.MODE === "test" ? "true" : "false")) === "true",
+  useMockApi: import.meta.env.VITE_USE_MOCK_API === "true",
 };
 
 export type Tone = "professional" | "friendly" | "concise" | "formal" | "casual";
