@@ -6,6 +6,7 @@ from sqlalchemy.future import select
 
 from app.db.database import get_db
 from app.dependencies import get_current_user
+from app.models.metric import MetricEvent
 from app.models.preference import Preference
 from app.schemas import Length, StyleProfile, Tone, UserSession
 
@@ -59,6 +60,9 @@ async def update_style_profile(
     pref.formality = profile.formality
     pref.directness = profile.directness
     pref.phrases_to_avoid = profile.phrases_to_avoid
+    
+    db.add(MetricEvent(event_type="style_profile_updated", user_id=user.user_id))
+    
     await db.commit()
     await db.refresh(pref)
     return profile
