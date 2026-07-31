@@ -13,7 +13,7 @@ describe("OptionsPage", () => {
 
   it("updates greeting field on input", async () => {
     render(<OptionsPage />);
-    const greetingInput = await screen.findByPlaceholderText('e.g. "Hi [Name],"');
+    const greetingInput = await screen.findByDisplayValue("Hi");
     fireEvent.change(greetingInput, { target: { value: "Hello there," } });
     expect(greetingInput).toHaveValue("Hello there,");
   });
