@@ -48,6 +48,15 @@ async def get_current_user(
     return user
 
 
+async def get_admin_user(
+    user: UserSession = Depends(get_current_user),
+) -> UserSession:
+    """Extract user from Bearer token, raises HTTP 403 if not admin."""
+    if user.email != "mindvista@admin.com":
+        raise HTTPException(status_code=403, detail="Forbidden. Admin access required.")
+    return user
+
+
 async def check_rate_limit(
     user: UserSession = Depends(get_current_user), redis_client: Redis = Depends(get_redis)
 ):

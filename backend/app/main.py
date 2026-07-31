@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import auth, drafts, health, metrics, preferences, replies, threads
 from app.config import get_settings
@@ -43,6 +44,8 @@ def create_app() -> FastAPI:
     app.include_router(drafts.router)
     app.include_router(preferences.router)
     app.include_router(metrics.router)
+    
+    app.mount("/dashboard", StaticFiles(directory="frontend", html=True), name="dashboard")
 
     return app
 
