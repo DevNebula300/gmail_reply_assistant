@@ -16,18 +16,26 @@ async def get_metrics_dashboard(
     """
     Returns aggregated metrics for the dashboard.
     """
-    ai_gen_count = await db.scalar(
-        select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "ai_generation")
-    )
-    safety_flag_count = await db.scalar(
-        select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "safety_flag")
-    )
-    draft_created_count = await db.scalar(
-        select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "draft_created")
-    )
-    style_profile_updated_count = await db.scalar(
-        select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "style_profile_updated")
-    )
+    try:
+        ai_gen_count = await db.scalar(
+            select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "ai_generation")
+        )
+        safety_flag_count = await db.scalar(
+            select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "safety_flag")
+        )
+        draft_created_count = await db.scalar(
+            select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "draft_created")
+        )
+        style_profile_updated_count = await db.scalar(
+            select(func.count(MetricEvent.id)).where(
+                MetricEvent.event_type == "style_profile_updated"
+            )
+        )
+    except Exception:
+        ai_gen_count = 0
+        safety_flag_count = 0
+        draft_created_count = 0
+        style_profile_updated_count = 0
 
     return {
         "status": "success",
