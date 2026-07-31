@@ -1,12 +1,3 @@
-"""Gmail API service — Phase 3.
-
-Responsibilities
-----------------
-- Load the stored (encrypted) OAuth tokens for a user from the DB.
-- Refresh the access token when expired and persist the new one.
-- Expose a thin wrapper around the Gmail REST API (threads.get).
-"""
-
 from __future__ import annotations
 
 import logging
@@ -23,6 +14,8 @@ from sqlalchemy.future import select
 from app.config import get_settings
 from app.models.oauth_token import OAuthToken
 from app.security import decrypt_token, encrypt_token
+
+logger = logging.getLogger(__name__)
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +53,6 @@ async def get_credentials_for_user(user_id: str, db: AsyncSession) -> Credential
         client_id=settings.google_client_id,
         client_secret=settings.google_client_secret,
         scopes=settings.gmail_scope_list,
-        expiry=token_row.expires_at.replace(tzinfo=None) if token_row.expires_at else None,
     )
     if credentials.expired or not credentials.valid:
         if not refresh_token:

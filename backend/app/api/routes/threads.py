@@ -115,7 +115,6 @@ def _build_thread_context(raw: dict) -> ThreadContext:
                 }
             )
         )
-
     last_msg_id = messages_raw[-1].get("id", "") if messages_raw else ""
     parsed_messages = truncate_context(parsed_messages)
     return ThreadContext(

@@ -3,7 +3,7 @@
 import base64
 import hashlib
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -22,12 +22,6 @@ from app.schemas import AuthStartResponse, UserSession
 from app.security import create_access_token, encrypt_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-
-# ---------------------------------------------------------------------------
-# PKCE helpers — stateless: code_verifier is embedded in the state param
-# so it survives server reloads and requires no server-side storage.
-# ---------------------------------------------------------------------------
 
 
 def _generate_pkce_pair() -> tuple[str, str]:
@@ -118,41 +112,36 @@ async def google_auth_callback(request: Request, db: AsyncSession = Depends(get_
     flow = get_google_flow()
     settings = get_settings()
     flow.redirect_uri = settings.google_redirect_uri
-
-    # Recover PKCE code_verifier from the state param (encoded at auth-URL build time)
     code_verifier = _extract_verifier(state) if state else ""
     if code_verifier:
         flow.code_verifier = code_verifier
-
     try:
         flow.fetch_token(code=code)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+        raise HTTPException(status_code=400, detail=f"Failed to fetch token: {str(e)}")
     credentials = flow.credentials
     try:
         id_info = id_token.verify_oauth2_token(
-            credentials.id_token, 
-            google_requests.Request(), 
+            credentials.id_token,
+            google_requests.Request(),
             settings.google_client_id,
-            clock_skew_in_seconds=60
+            clock_skew_in_seconds=60,
         )
     except ValueError as e:
         raise HTTPException(status_code=401, detail=f"Invalid ID token: {str(e)}")
-
     google_id = id_info.get("sub")
     email = id_info.get("email")
     name = id_info.get("name")
-
     if not email:
         raise HTTPException(status_code=400, detail="Email not provided by Google")
+
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalars().first()
-
     if not user:
         user = User(email=email, name=name, google_id=google_id)
         db.add(user)
         await db.flush()
+
     result = await db.execute(select(OAuthToken).where(OAuthToken.user_id == user.id))
     oauth_token = result.scalars().first()
 
@@ -166,7 +155,7 @@ async def google_auth_callback(request: Request, db: AsyncSession = Depends(get_
             refresh_token=encrypted_refresh_token,
             expires_at=credentials.expiry.replace(tzinfo=UTC)
             if credentials.expiry
-            else datetime.now(UTC),
+            else datetime.now(UTC) + timedelta(hours=1),
         )
         db.add(oauth_token)
     else:
@@ -202,9 +191,10 @@ async def get_current_user(
 async def logout(
     user: UserSession | None = Depends(get_optional_user), db: AsyncSession = Depends(get_db)
 ) -> None:
-    # Phase 2 implementation for logout
-    # In a real app we might revoke the refresh token and clear from DB
     if user:
-        # Revoke the token if needed, or clear the row
-        pass
+        result = await db.execute(select(OAuthToken).where(OAuthToken.user_id == user.user_id))
+        oauth_token = result.scalars().first()
+        if oauth_token:
+            await db.delete(oauth_token)
+            await db.commit()
     return None
