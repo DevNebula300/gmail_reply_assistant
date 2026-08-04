@@ -3,12 +3,14 @@
 import uuid
 
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
 from app.dependencies import get_current_user
 from app.models.metric import MetricEvent
 from app.schemas import UpsertDraftRequest, UpsertDraftResponse, UserSession
+from app.services.gmail import build_gmail_service, get_credentials_for_user, upsert_gmail_draft
 
 router = APIRouter(prefix="/drafts", tags=["replies"])
 
@@ -19,7 +21,16 @@ async def upsert_draft(
     user: UserSession = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> UpsertDraftResponse:
-    draft_id = payload.draft_id or f"draft_{uuid.uuid4().hex[:12]}"
+    credentials = await get_credentials_for_user(user.user_id, db)
+    service = build_gmail_service(credentials)
+
+    draft_id = await run_in_threadpool(
+        upsert_gmail_draft,
+        service,
+        payload.thread_id,
+        payload.body,
+        payload.draft_id,
+    )
 
     db.add(
         MetricEvent(

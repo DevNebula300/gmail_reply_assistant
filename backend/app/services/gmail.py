@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC
+import base64
+from email.message import EmailMessage
+
 
 from fastapi import HTTPException
 from google.auth.transport.requests import Request as GoogleRequest
@@ -117,3 +120,62 @@ def fetch_raw_thread(service, thread_id: str) -> dict:
             status_code=502,
             detail="Gmail API returned an unexpected error.",
         ) from exc
+
+
+def upsert_gmail_draft(service, thread_id: str, body: str, draft_id: str | None = None) -> str:
+    """Create or update a Gmail draft in the specified thread."""
+    thread = fetch_raw_thread(service, thread_id)
+    messages = thread.get("messages", [])
+    if not messages:
+        raise HTTPException(status_code=400, detail="Thread is empty")
+
+    last_message = messages[-1]
+    headers_list = last_message.get("payload", {}).get("headers", [])
+    headers = {h["name"].lower(): h["value"] for h in headers_list}
+
+    msg = EmailMessage()
+    
+    html_body = body.replace("\n", "<br>") if "<" not in body else body
+    msg.set_content(html_body, subtype="html")
+
+    subject = headers.get("subject", "")
+    if subject and not subject.lower().startswith("re:"):
+        subject = "Re: " + subject
+    if subject:
+        msg["Subject"] = subject
+
+    reply_to = headers.get("reply-to")
+    sender = headers.get("from")
+    if reply_to:
+        msg["To"] = reply_to
+    elif sender:
+        msg["To"] = sender
+
+    msg_id = headers.get("message-id")
+    if msg_id:
+        msg["In-Reply-To"] = msg_id
+        references = headers.get("references", "")
+        msg["References"] = f"{references} {msg_id}".strip()
+
+    raw_msg = base64.urlsafe_b64encode(msg.as_bytes()).decode("utf-8")
+
+    draft_body = {
+        "message": {
+            "threadId": thread_id,
+            "raw": raw_msg
+        }
+    }
+
+    try:
+        if draft_id:
+            draft = service.users().drafts().update(userId="me", id=draft_id, body=draft_body).execute()
+        else:
+            draft = service.users().drafts().create(userId="me", body=draft_body).execute()
+        return draft["id"]
+    except HttpError as exc:
+        logger.error("Gmail API error upserting draft: %s", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Gmail API returned an unexpected error while saving draft.",
+        ) from exc
+
