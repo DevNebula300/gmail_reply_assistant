@@ -24,6 +24,8 @@ jobs:
       - name: Lint
         run: ruff check app tests
       - name: Test
+        env:
+          GEMINI_API_KEY: "test-key-for-ci"
         run: pytest -q
 
   extension:
