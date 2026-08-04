@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     secret_key: SecretStr = SecretStr("change-me-in-production")
     token_encryption_key: SecretStr = SecretStr("")
 
-    gemini_api_key: str
+    gemini_api_key: str = ""
     ai_model: str = "gemini-2.5-flash"
     rate_limit_generate_per_hour: int = 30
 
