@@ -60,9 +60,9 @@ async def update_style_profile(
     pref.formality = profile.formality
     pref.directness = profile.directness
     pref.phrases_to_avoid = profile.phrases_to_avoid
-    
+
     db.add(MetricEvent(event_type="style_profile_updated", user_id=user.user_id))
-    
+
     await db.commit()
     await db.refresh(pref)
     return profile

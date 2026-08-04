@@ -20,7 +20,7 @@ async def upsert_draft(
     db: AsyncSession = Depends(get_db),
 ) -> UpsertDraftResponse:
     draft_id = payload.draft_id or f"draft_{uuid.uuid4().hex[:12]}"
-    
+
     db.add(
         MetricEvent(
             event_type="draft_created",
@@ -29,5 +29,5 @@ async def upsert_draft(
         )
     )
     await db.commit()
-    
+
     return UpsertDraftResponse(draft_id=draft_id, thread_id=payload.thread_id)
