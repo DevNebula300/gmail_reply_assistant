@@ -37,20 +37,12 @@ async def get_metrics_dashboard(
         rate_limit_hit_count = await db.scalar(
             select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "rate_limit_hit")
         )
-        total_profiles = await db.scalar(
-            select(func.count(Preference.id))
-        )
-        avg_formality = await db.scalar(
-            select(func.avg(Preference.formality))
-        )
-        avg_directness = await db.scalar(
-            select(func.avg(Preference.directness))
-        )
+        total_profiles = await db.scalar(select(func.count(Preference.id)))
+        avg_formality = await db.scalar(select(func.avg(Preference.formality)))
+        avg_directness = await db.scalar(select(func.avg(Preference.directness)))
 
         recent_events_result = await db.execute(
-            select(MetricEvent)
-            .order_by(MetricEvent.timestamp.desc())
-            .limit(10)
+            select(MetricEvent).order_by(MetricEvent.timestamp.desc()).limit(10)
         )
         recent_events = recent_events_result.scalars().all()
         events_data = [
@@ -84,8 +76,12 @@ async def get_metrics_dashboard(
             "rate_limit_hits_total": rate_limit_hit_count or 0,
             "rate_limit_per_hour": settings.rate_limit_generate_per_hour,
             "total_profiles_configured": total_profiles or 0,
-            "average_formality": round(float(avg_formality), 1) if avg_formality is not None else None,
-            "average_directness": round(float(avg_directness), 1) if avg_directness is not None else None,
+            "average_formality": round(float(avg_formality), 1)
+            if avg_formality is not None
+            else None,
+            "average_directness": round(float(avg_directness), 1)
+            if avg_directness is not None
+            else None,
             "recent_events": events_data,
         },
     }

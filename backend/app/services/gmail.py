@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+import base64
 import logging
 from datetime import UTC
-import base64
 from email.message import EmailMessage
-
 
 from fastapi import HTTPException
 from google.auth.transport.requests import Request as GoogleRequest
@@ -134,7 +133,7 @@ def upsert_gmail_draft(service, thread_id: str, body: str, draft_id: str | None 
     headers = {h["name"].lower(): h["value"] for h in headers_list}
 
     msg = EmailMessage()
-    
+
     html_body = body.replace("\n", "<br>") if "<" not in body else body
     msg.set_content(html_body, subtype="html")
 
@@ -159,16 +158,13 @@ def upsert_gmail_draft(service, thread_id: str, body: str, draft_id: str | None 
 
     raw_msg = base64.urlsafe_b64encode(msg.as_bytes()).decode("utf-8")
 
-    draft_body = {
-        "message": {
-            "threadId": thread_id,
-            "raw": raw_msg
-        }
-    }
+    draft_body = {"message": {"threadId": thread_id, "raw": raw_msg}}
 
     try:
         if draft_id:
-            draft = service.users().drafts().update(userId="me", id=draft_id, body=draft_body).execute()
+            draft = (
+                service.users().drafts().update(userId="me", id=draft_id, body=draft_body).execute()
+            )
         else:
             draft = service.users().drafts().create(userId="me", body=draft_body).execute()
         return draft["id"]
@@ -178,4 +174,3 @@ def upsert_gmail_draft(service, thread_id: str, body: str, draft_id: str | None 
             status_code=502,
             detail="Gmail API returned an unexpected error while saving draft.",
         ) from exc
-

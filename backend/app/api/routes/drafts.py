@@ -1,7 +1,5 @@
 """Draft routes — Phase 5: Gmail draft create/update."""
 
-import uuid
-
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession

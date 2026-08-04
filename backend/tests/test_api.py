@@ -15,7 +15,9 @@ class FakeSession:
                 class FakeScalars:
                     def all(self):
                         return []
+
                 return FakeScalars()
+
         return FakeResult()
 
 
