@@ -9,6 +9,17 @@ class FakeSession:
     async def scalar(self, *args, **kwargs):
         return 0
 
+    async def execute(self, *args, **kwargs):
+        class FakeResult:
+            def scalars(self):
+                class FakeScalars:
+                    def all(self):
+                        return []
+
+                return FakeScalars()
+
+        return FakeResult()
+
 
 async def override_get_db():
     yield FakeSession()

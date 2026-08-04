@@ -4,9 +4,12 @@ import time
 
 from fastapi import Depends, Header, HTTPException
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.db.database import get_db
 from app.db.redis import get_redis
+from app.models.metric import MetricEvent
 from app.schemas import UserSession
 from app.security import decode_access_token
 
@@ -58,7 +61,9 @@ async def get_admin_user(
 
 
 async def check_rate_limit(
-    user: UserSession = Depends(get_current_user), redis_client: Redis = Depends(get_redis)
+    user: UserSession = Depends(get_current_user),
+    redis_client: Redis = Depends(get_redis),
+    db: AsyncSession = Depends(get_db),
 ):
     settings = get_settings()
     limit = settings.rate_limit_generate_per_hour
@@ -71,6 +76,8 @@ async def check_rate_limit(
         await redis_client.expire(key, 3600)
 
     if current_count > limit:
+        db.add(MetricEvent(event_type="rate_limit_hit", user_id=user.user_id))
+        await db.commit()
         raise HTTPException(
             status_code=429, detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
         )

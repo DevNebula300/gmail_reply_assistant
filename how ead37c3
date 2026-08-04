@@ -1,0 +1,102 @@
+* [33mead37c3[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmodel-update[m[33m, [m[1;31morigin/model-update[m[33m)[m Fix CI by setting default gemini_api_key
+* [33m14f6ac5[m Fix CI by setting GEMINI_API_KEY for tests
+[31m|[m *   [33mdf6ef54[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Merge pull request #18 from DevNebula300/model-update
+[31m|[m [32m|[m[31m\[m  
+[31m|[m [32m|[m[31m/[m  
+[31m|[m[31m/[m[32m|[m   
+* [32m|[m [33maec61fa[m claude to gemini shift
+[33m|[m *   [33maa9c71d[m Merge pull request #15 from DevNebula300/phase-6-frontend
+[33m|[m [34m|[m[35m\[m  
+[33m|[m [34m|[m * [33mc603b32[m fix options page test race condition
+[33m|[m [34m|[m * [33mc789fd2[m use mock api automatically during tests
+[33m|[m [34m|[m *   [33m3cbd999[m Merge branch 'main' into phase-6-frontend
+[33m|[m [34m|[m [36m|[m[34m\[m  
+[33m|[m [34m|[m [36m|[m[34m/[m  
+[33m|[m [34m|[m[34m/[m[36m|[m   
+[33m|[m * [36m|[m   [33mb399f5e[m Merge pull request #17 from DevNebula300/metrics-dashboard
+[33m|[m [1;32m|[m[33m\[m [36m\[m  
+[33m|[m [1;32m|[m[33m/[m [36m/[m  
+[33m|[m[33m/[m[1;32m|[m [36m|[m   
+* [1;32m|[m [36m|[m [33m3333576[m[33m ([m[1;31morigin/metrics-dashboard[m[33m, [m[1;32mmetrics-dashboard[m[33m)[m metrics fixes
+[1;33m|[m * [36m|[m   [33me98e0a0[m Merge pull request #16 from DevNebula300/metrics-dashboard
+[1;33m|[m [1;34m|[m[1;33m\[m [36m\[m  
+[1;33m|[m [1;34m|[m[1;33m/[m [36m/[m  
+[1;33m|[m[1;33m/[m[1;34m|[m [36m|[m   
+* [1;34m|[m [36m|[m [33m2f8abb3[m integrated metrics dashboard
+[1;34m|[m[1;34m/[m [36m/[m  
+* [36m|[m [33m1450840[m[33m ([m[1;32mmain[m[33m)[m Fix Ruff linting issues
+* [36m|[m   [33m3d47955[m Merge pull request #14 from DevNebula300/feature/phase5-6
+[1;36m|[m[31m\[m [36m\[m  
+[1;36m|[m * [36m\[m   [33me415cc3[m[33m ([m[1;31morigin/feature/phase5-6[m[33m)[m Merge branch 'main' into feature/phase5-6
+[1;36m|[m [32m|[m[1;36m\[m [36m\[m  
+[1;36m|[m [32m|[m[1;36m/[m [36m/[m  
+[1;36m|[m[1;36m/[m[32m|[m [36m|[m   
+* [32m|[m [36m|[m   [33m32d4aec[m Merge pull request #13 from DevNebula300/feature/style-and-rate-limit
+[34m|[m[35m\[m [32m\[m [36m\[m  
+[34m|[m [35m|[m * [36m|[m [33m94288db[m safety engine and metrics dashboard
+[34m|[m [35m|[m * [36m|[m [33mf4db3f7[m[33m ([m[1;31morigin/feature/style-and-rate-limit[m[33m, [m[1;32mfeature/style-and-rate-limit[m[33m, [m[1;32mfeature/fixes[m[33m)[m Fix Ruff lint issues
+[34m|[m [35m|[m[35m/[m [36m/[m  
+[34m|[m * [36m|[m [33mbb46ebe[m Fix linting and formatting errors
+[34m|[m * [36m|[m [33maa85285[m Implement style profiles and rate limiting
+[34m|[m [35m|[m * [33m31cc391[m Use real backend by default and update test scripts
+[34m|[m [35m|[m * [33m3d280f4[m safety warnings and e2e testing setup
+[34m|[m [35m|[m[34m/[m  
+[34m|[m[34m/[m[35m|[m   
+* [35m|[m   [33mb8580d3[m Merge pull request #12 from DevNebula300/feature/phase-5-frontend
+[36m|[m[1;31m\[m [35m\[m  
+[36m|[m * [35m|[m [33md7d9a75[m Implement Phase 5 frontend tasks
+[36m|[m[36m/[m [35m/[m  
+* [35m|[m [33m586849b[m fix: enable mock API automatically during tests for CI
+* [35m|[m [33mb863de5[m resolve E2E oauth and thread ID fetching up to phase 4
+* [35m|[m [33m0cd779d[m Merge pull request #11 from DevNebula300/context-and-ai-replies
+[1;32m|[m[35m\[m[35m|[m 
+[1;32m|[m * [33mf6d7a57[m[33m ([m[1;31morigin/context-and-ai-replies[m[33m)[m fixes related to ai generated replies
+* [1;33m|[m   [33mf920e15[m Merge pull request #10 from DevNebula300/feature/phase-4
+[1;34m|[m[1;35m\[m [1;33m\[m  
+[1;34m|[m * [1;33m|[m [33m01a0ab1[m Implement Gmail thread detection, reply controls, and side panel updates
+* [1;35m|[m [1;33m|[m   [33m0688d59[m Merge pull request #9 from DevNebula300/context-and-ai-replies
+[1;35m|[m[1;33m\[m [1;35m\[m [1;33m\[m  
+[1;35m|[m [1;33m|[m[1;35m/[m [1;33m/[m  
+[1;35m|[m[1;35m/[m[1;33m|[m [1;33m/[m   
+[1;35m|[m [1;33m|[m[1;33m/[m    
+[1;35m|[m * [33md8f0629[m context cleaning and phase 4
+* [31m|[m   [33m0dea68a[m Merge pull request #8 from DevNebula300/ext/phase-3-context
+[32m|[m[33m\[m [31m\[m  
+[32m|[m * [31m|[m [33m7eb3eb0[m implement SPA thread detection and context UI
+[32m|[m[32m/[m [31m/[m  
+* [31m|[m   [33m661fbe8[m Merge pull request #7 from DevNebula300/ext/phase-2-auth-ui
+[31m|[m[35m\[m [31m\[m  
+[31m|[m [35m|[m[31m/[m  
+[31m|[m[31m/[m[35m|[m   
+[31m|[m * [33m845ec1a[m add Gmail authentication UI
+[31m|[m *   [33m1816293[m Merge branch 'main' of https://github.com/DevNebula300/gmail_reply_assistant
+[31m|[m [36m|[m[31m\[m  
+[31m|[m [36m|[m[31m/[m  
+[31m|[m[31m/[m[36m|[m   
+* [36m|[m [33m796e973[m fix issues
+* [36m|[m [33m03cdbfa[m fix issues
+[1;31m|[m *   [33m4c50a1b[m Merge pull request #3 from DevNebula300/ext/phase-1-test-patch
+[1;31m|[m [1;32m|[m[1;33m\[m  
+[1;31m|[m [1;32m|[m * [33m850b2d8[m test: add missing Vitest coverage for SidePanelApp component
+[1;31m|[m * [1;33m|[m   [33mfdeabf2[m Merge pull request #2 from DevNebula300/phase1-backend
+[1;31m|[m [1;33m|[m[1;35m\[m [1;33m\[m  
+[1;31m|[m [1;33m|[m [1;35m|[m[1;33m/[m  
+[1;31m|[m [1;33m|[m[1;33m/[m[1;35m|[m   
+[1;31m|[m [1;33m|[m [1;35m|[m * [33m4715679[m[33m ([m[1;31morigin/gmailapi-phase-2[m[33m)[m remove comments
+[1;31m|[m [1;33m|[m[1;31m_[m[1;35m|[m[1;31m/[m  
+[1;31m|[m[1;31m/[m[1;33m|[m [1;35m|[m   
+* [1;33m|[m [1;35m|[m [33m95ed44c[m gmail api integration
+* [1;33m|[m [1;35m|[m [33mc72a98d[m[33m ([m[1;31morigin/feature/google-oauth[m[33m)[m fix circular import in base.py
+* [1;33m|[m [1;35m|[m [33m468dfe3[m real google oauth and token storage
+[1;35m|[m [1;33m|[m[1;35m/[m  
+[1;35m|[m[1;35m/[m[1;33m|[m   
+* [1;33m|[m [33ma38a526[m[33m ([m[1;31morigin/phase1-backend[m[33m)[m Merge remote-tracking branch 'origin/main' into phase1-backend
+[31m|[m[1;33m\[m[1;33m|[m 
+[31m|[m *   [33mb4a9b5e[m Merge pull request #1 from DevNebula300/ext/settings-page
+[31m|[m [33m|[m[34m\[m  
+[31m|[m [33m|[m * [33me806b7d[m fix: explicit empty security for public endpoints to pass CI
+[31m|[m [33m|[m * [33m897e57e[m Add Phase 1 settings page, state components, and tests
+[31m|[m [33m|[m[33m/[m  
+[31m|[m * [33maccdee2[m first commit
+* [33m77497ec[m Setup backend database structure and migrations
+* [33m97d89ef[m[33m ([m[1;31morigin/master[m[33m, [m[1;32mmaster[m[33m)[m Setup backend database structure and migrations
