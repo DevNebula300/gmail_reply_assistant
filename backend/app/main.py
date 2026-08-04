@@ -44,7 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(drafts.router)
     app.include_router(preferences.router)
     app.include_router(metrics.router)
-    
+
     app.mount("/dashboard", StaticFiles(directory="frontend", html=True), name="dashboard")
 
     return app

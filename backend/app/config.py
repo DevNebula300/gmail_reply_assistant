@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,11 +33,11 @@ class Settings(BaseSettings):
         "https://www.googleapis.com/auth/gmail.compose"
     )
 
-    secret_key: str = "change-me-in-production"
-    token_encryption_key: str = ""
+    secret_key: SecretStr = SecretStr("change-me-in-production")
+    token_encryption_key: SecretStr = SecretStr("")
 
-    anthropic_api_key: str = ""
-    ai_model: str = "claude-haiku-4-5"
+    gemini_api_key: str
+    ai_model: str = "gemini-2.5-flash"
     rate_limit_generate_per_hour: int = 30
 
     @property
