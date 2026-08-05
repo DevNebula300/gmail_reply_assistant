@@ -69,7 +69,8 @@ test.describe('Phase 1-6 End-to-End Tests', () => {
     await expect(page.locator('text=Rewriting...')).toBeVisible();
     
     // 7. Save Draft
-    const saveButton = page.locator('button', { hasText: 'Save as backend draft (Phase 5)' });
+    const saveButton = page.locator('button', { hasText: 'Save Draft' });
+    await expect(saveButton).toBeVisible();
     await saveButton.click();
     await expect(page.locator('text=Saving...')).toBeVisible();
     await expect(saveButton).toBeEnabled(); // returns to normal state after saving

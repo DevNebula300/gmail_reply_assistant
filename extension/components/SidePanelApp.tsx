@@ -224,7 +224,7 @@ export function SidePanelApp() {
               disabled={draftLoading}
               className="w-full rounded border border-green-600 px-3 py-1 text-xs font-medium text-green-700 hover:bg-green-100 disabled:opacity-50"
             >
-              {draftLoading ? "Saving..." : "Save as backend draft (Phase 5)"}
+              {draftLoading ? "Saving..." : "Save Draft"}
             </button>
           </div>
         </section>
