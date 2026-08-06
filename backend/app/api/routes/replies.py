@@ -18,7 +18,8 @@ from app.schemas import (
     Tone,
     UserSession,
 )
-from app.services.ai import generate_suggestions, rewrite_draft as ai_rewrite_draft
+from app.services.ai import generate_suggestions
+from app.services.ai import rewrite_draft as ai_rewrite_draft
 from app.services.gmail import build_gmail_service, fetch_raw_thread, get_credentials_for_user
 
 router = APIRouter(prefix="/replies", tags=["replies"])

@@ -132,15 +132,25 @@ async def rewrite_draft(request_params: RewriteDraftRequest) -> RewriteDraftResp
     if mode == "professionalize":
         instruction = "Rewrite the text to be more professional and polished."
     elif mode == "shorten":
-        instruction = "Rewrite the text to be more concise and shorter while keeping the core message."
+        instruction = (
+            "Rewrite the text to be more concise and shorter while keeping the core message."
+        )
     elif mode == "expand":
-        instruction = "Expand on the text, adding relevant details and making it longer and more comprehensive."
+        instruction = (
+            "Expand on the text, adding relevant details and making it "
+            "longer and more comprehensive."
+        )
     elif mode == "simplify":
-        instruction = "Rewrite the text to be simpler and easier to understand, using plain language."
+        instruction = (
+            "Rewrite the text to be simpler and easier to understand, using plain language."
+        )
     elif mode == "translate":
         instruction = f"Translate the text to the target language code: {language}."
     elif mode == "correct_grammar":
-        instruction = "Correct any grammatical errors and typos in the text without drastically changing the style."
+        instruction = (
+            "Correct any grammatical errors and typos in the text "
+            "without drastically changing the style."
+        )
     else:
         instruction = "Rewrite the text."
 
@@ -173,7 +183,4 @@ Return ONLY valid JSON in the following format:
 
     warnings = analyze_reply_safety(rewritten_text)
 
-    return RewriteDraftResponse(
-        text=rewritten_text,
-        warnings=warnings
-    )
+    return RewriteDraftResponse(text=rewritten_text, warnings=warnings)
