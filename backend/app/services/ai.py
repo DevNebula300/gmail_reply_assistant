@@ -7,6 +7,8 @@ from app.config import get_settings
 from app.schemas import (
     GenerateRepliesRequest,
     ReplySuggestion,
+    RewriteDraftRequest,
+    RewriteDraftResponse,
     StyleProfile,
     ThreadContext,
 )
@@ -116,3 +118,69 @@ Format:
         reply_suggestions.append(suggestion)
 
     return reply_suggestions
+
+
+async def rewrite_draft(request_params: RewriteDraftRequest) -> RewriteDraftResponse:
+    settings = get_settings()
+    client = genai.Client(api_key=settings.gemini_api_key)
+
+    mode = request_params.mode.value
+    language = request_params.language
+
+    prompt = f"Original Text:\n{request_params.text}\n\n"
+
+    if mode == "professionalize":
+        instruction = "Rewrite the text to be more professional and polished."
+    elif mode == "shorten":
+        instruction = (
+            "Rewrite the text to be more concise and shorter while keeping the core message."
+        )
+    elif mode == "expand":
+        instruction = (
+            "Expand on the text, adding relevant details and making it "
+            "longer and more comprehensive."
+        )
+    elif mode == "simplify":
+        instruction = (
+            "Rewrite the text to be simpler and easier to understand, using plain language."
+        )
+    elif mode == "translate":
+        instruction = f"Translate the text to the target language code: {language}."
+    elif mode == "correct_grammar":
+        instruction = (
+            "Correct any grammatical errors and typos in the text "
+            "without drastically changing the style."
+        )
+    else:
+        instruction = "Rewrite the text."
+
+    prompt += f"Instruction: {instruction}\n"
+    if language and mode != "translate":
+        prompt += f"Maintain the target language: {language}\n"
+    system_prompt = """
+You are an expert email copywriter and editor.
+Rewrite the provided text according to the instructions.
+Return ONLY valid JSON in the following format:
+{
+  "text": "the rewritten text"
+}
+"""
+
+    try:
+        response = client.models.generate_content(
+            model=settings.ai_model,
+            contents=prompt,
+            config={
+                "system_instruction": system_prompt,
+                "response_mime_type": "application/json",
+            },
+        )
+        data = json.loads(response.text)
+        rewritten_text = data.get("text", "")
+    except Exception:
+        logger.exception("Gemini API failure during rewrite")
+        raise
+
+    warnings = analyze_reply_safety(rewritten_text)
+
+    return RewriteDraftResponse(text=rewritten_text, warnings=warnings)
