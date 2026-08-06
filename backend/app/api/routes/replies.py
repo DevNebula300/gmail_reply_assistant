@@ -18,9 +18,8 @@ from app.schemas import (
     Tone,
     UserSession,
 )
-from app.services.ai import generate_suggestions
+from app.services.ai import generate_suggestions, rewrite_draft as ai_rewrite_draft
 from app.services.gmail import build_gmail_service, fetch_raw_thread, get_credentials_for_user
-from app.services.mock_data import get_mock_rewrite_response
 
 router = APIRouter(prefix="/replies", tags=["replies"])
 
@@ -89,4 +88,4 @@ async def generate_replies(
 
 @router.post("/rewrite")
 async def rewrite_draft(payload: RewriteDraftRequest):
-    return get_mock_rewrite_response(payload.text, payload.mode.value)
+    return await ai_rewrite_draft(payload)

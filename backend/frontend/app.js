@@ -4,16 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const errorDiv = document.getElementById("error-message");
     const activityBody = document.getElementById("activity-body");
 
-    const elements = {
-        ai: document.getElementById("val-ai"),
-        drafts: document.getElementById("val-drafts"),
-        safety: document.getElementById("val-safety"),
-        rateHits: document.getElementById("val-rate-hits"),
-        rateLimit: document.getElementById("val-rate-limit"),
-        profilesCount: document.getElementById("val-profiles-count"),
-        avgFormality: document.getElementById("val-avg-formality"),
-        avgDirectness: document.getElementById("val-avg-directness")
-    };
+
 
     // Automatically load metrics when page opens
     fetchMetrics();
@@ -39,19 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const json = await response.json();
             const data = json.data;
 
-            // Usage Stats
-            elements.ai.textContent = data.ai_generations_total;
-            elements.drafts.textContent = data.drafts_created_total;
 
-            // Safety & Limits
-            elements.safety.textContent = data.safety_flags_total;
-            elements.rateHits.textContent = data.rate_limit_hits_total;
-            elements.rateLimit.textContent = data.rate_limit_per_hour + " / hr";
-
-            // Style Profiles
-            elements.profilesCount.textContent = data.total_profiles_configured;
-            elements.avgFormality.textContent = data.average_formality !== null ? `${data.average_formality}/5` : "--";
-            elements.avgDirectness.textContent = data.average_directness !== null ? `${data.average_directness}/5` : "--";
 
             // Recent Activity Log
             renderActivityLog(data.recent_events);
@@ -67,16 +46,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderActivityLog(events) {
-        if (!events || events.length === 0) {
+        const importantEvents = (events || []).filter(e => 
+            e.event_type === "safety_flag" || e.event_type === "rate_limit_hit"
+        );
+
+        if (importantEvents.length === 0) {
             activityBody.innerHTML = `
                 <tr>
-                    <td colspan="4" class="empty-state">No recent activity events recorded.</td>
+                    <td colspan="4" class="empty-state">No important activity events recorded.</td>
                 </tr>
             `;
             return;
         }
 
-        activityBody.innerHTML = events.map(event => {
+        activityBody.innerHTML = importantEvents.map(event => {
             const timeStr = event.timestamp ? new Date(event.timestamp).toLocaleString() : "--";
             const userStr = event.user_id ? event.user_id.substring(0, 8) + "..." : "System";
             
@@ -130,9 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function setLoading() {
-        Object.values(elements).forEach(el => {
-            if (el) el.textContent = "...";
-        });
+
         activityBody.innerHTML = `
             <tr>
                 <td colspan="4" class="empty-state">Loading events...</td>
@@ -141,9 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function resetValues() {
-        Object.values(elements).forEach(el => {
-            if (el) el.textContent = "--";
-        });
+
         activityBody.innerHTML = `
             <tr>
                 <td colspan="4" class="empty-state">Failed to load events.</td>
