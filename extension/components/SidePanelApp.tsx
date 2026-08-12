@@ -52,6 +52,7 @@ export function SidePanelApp() {
         chrome.tabs.sendMessage(tab.id, {
           type: "INSERT_TEXT",
           text: suggestion.text,
+          replace: true,
         });
       }
     }
@@ -69,6 +70,7 @@ export function SidePanelApp() {
           chrome.tabs.sendMessage(tab.id, {
             type: "INSERT_TEXT",
             text: res.text,
+            replace: true,
           });
         }
       }

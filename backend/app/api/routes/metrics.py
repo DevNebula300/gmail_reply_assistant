@@ -29,6 +29,9 @@ async def get_metrics_dashboard(
         draft_created_count = await db.scalar(
             select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "draft_created")
         )
+        draft_rewritten_count = await db.scalar(
+            select(func.count(MetricEvent.id)).where(MetricEvent.event_type == "draft_rewritten")
+        )
         style_profile_updated_count = await db.scalar(
             select(func.count(MetricEvent.id)).where(
                 MetricEvent.event_type == "style_profile_updated"
@@ -59,6 +62,7 @@ async def get_metrics_dashboard(
         ai_gen_count = 0
         safety_flag_count = 0
         draft_created_count = 0
+        draft_rewritten_count = 0
         style_profile_updated_count = 0
         rate_limit_hit_count = 0
         total_profiles = 0
@@ -72,6 +76,7 @@ async def get_metrics_dashboard(
             "ai_generations_total": ai_gen_count or 0,
             "safety_flags_total": safety_flag_count or 0,
             "drafts_created_total": draft_created_count or 0,
+            "drafts_rewritten_total": draft_rewritten_count or 0,
             "style_profiles_updated_total": style_profile_updated_count or 0,
             "rate_limit_hits_total": rate_limit_hit_count or 0,
             "rate_limit_per_hour": settings.rate_limit_generate_per_hour,

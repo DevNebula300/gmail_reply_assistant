@@ -71,13 +71,22 @@ async def check_rate_limit(
     current_hour = int(time.time() // 3600)
     key = f"rate_limit:{user.user_id}:{current_hour}"
 
-    current_count = await redis_client.incr(key)
-    if current_count == 1:
-        await redis_client.expire(key, 3600)
+    try:
+        current_count = await redis_client.incr(key)
+        if current_count == 1:
+            await redis_client.expire(key, 3600)
 
-    if current_count > limit:
-        db.add(MetricEvent(event_type="rate_limit_hit", user_id=user.user_id))
-        await db.commit()
-        raise HTTPException(
-            status_code=429, detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
+        if current_count > limit:
+            db.add(MetricEvent(event_type="rate_limit_hit", user_id=user.user_id))
+            await db.commit()
+            raise HTTPException(
+                status_code=429, detail=f"Rate limit exceeded. Maximum {limit} requests per hour."
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        import logging
+
+        logging.getLogger(__name__).warning(
+            f"Redis rate limit check failed: {e}. Bypassing rate limit."
         )

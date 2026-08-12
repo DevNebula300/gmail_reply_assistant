@@ -88,5 +88,20 @@ async def generate_replies(
 
 
 @router.post("/rewrite")
-async def rewrite_draft(payload: RewriteDraftRequest):
-    return await ai_rewrite_draft(payload)
+async def rewrite_draft(
+    payload: RewriteDraftRequest,
+    user: UserSession = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await ai_rewrite_draft(payload)
+    db.add(
+        MetricEvent(
+            event_type="draft_rewritten",
+            user_id=user.user_id,
+            metadata_={
+                "mode": payload.mode.value if hasattr(payload.mode, "value") else payload.mode
+            },
+        )
+    )
+    await db.commit()
+    return result

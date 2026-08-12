@@ -32,6 +32,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+            // Overview Stats
+            document.getElementById("stat-generated").textContent = data.ai_generations_total || 0;
+            document.getElementById("stat-rewritten").textContent = data.drafts_rewritten_total || 0;
+            document.getElementById("stat-saved").textContent = data.drafts_created_total || 0;
+
             // Recent Activity Log
             renderActivityLog(data.recent_events);
 
@@ -46,14 +51,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderActivityLog(events) {
-        const importantEvents = (events || []).filter(e => 
-            e.event_type === "safety_flag" || e.event_type === "rate_limit_hit"
-        );
+        const importantEvents = events || [];
 
         if (importantEvents.length === 0) {
             activityBody.innerHTML = `
                 <tr>
-                    <td colspan="4" class="empty-state">No important activity events recorded.</td>
+                    <td colspan="4" class="empty-state">No activity events recorded.</td>
                 </tr>
             `;
             return;
@@ -68,6 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (event.event_type === "ai_generation") badgeClass += " badge-ai";
             else if (event.event_type === "safety_flag") badgeClass += " badge-safety";
             else if (event.event_type === "draft_created") badgeClass += " badge-draft";
+            else if (event.event_type === "draft_rewritten") badgeClass += " badge-draft";
             else if (event.event_type === "style_profile_updated") badgeClass += " badge-style";
             else if (event.event_type === "rate_limit_hit") badgeClass += " badge-rate";
 

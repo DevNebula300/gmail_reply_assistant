@@ -218,6 +218,10 @@ export default defineContentScript({
           if (targetBox) {
             targetBox.focus();
             
+            if (message.replace) {
+              document.execCommand('selectAll', false, null);
+            }
+            
             // Format newlines to HTML line breaks
             const htmlText = message.text.replace(/\n/g, '<br>');
             document.execCommand('insertHTML', false, htmlText);
