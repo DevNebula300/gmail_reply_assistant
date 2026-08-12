@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from google import genai
 
@@ -15,6 +16,51 @@ from app.schemas import (
 from app.services.safety import analyze_reply_safety
 
 logger = logging.getLogger(__name__)
+
+
+def _extract_json_from_text(text: str) -> dict:
+    """Robustly extract JSON even if wrapped in markdown blocks."""
+    if not text:
+        return {}
+    # Remove markdown formatting
+    text = re.sub(r"^```(?:json)?", "", text.strip(), flags=re.MULTILINE)
+    text = re.sub(r"```$", "", text.strip(), flags=re.MULTILINE)
+    try:
+        return json.loads(text.strip())
+    except json.JSONDecodeError:
+        logger.error(f"Failed to parse JSON: {text}")
+        return {}
+
+
+def _generate_with_fallback(client: genai.Client, initial_model: str, contents: str, config: dict):
+    """Attempt generation with fallbacks if the primary model is unavailable."""
+    models_to_try = [
+        initial_model,
+        "gemini-3.5-flash",
+    ]
+    # Keep only unique models while preserving order
+    seen = set()
+    models = [x for x in models_to_try if not (x in seen or seen.add(x))]
+
+    last_exception = None
+    for model in models:
+        try:
+            logger.info(f"Attempting generation with model: {model}")
+            return client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=config,
+            )
+        except Exception as e:
+            logger.warning(
+                f"Model {model} failed: {str(e)}. Falling back to next model if available."
+            )
+            last_exception = e
+
+    logger.exception("All Gemini models failed.")
+    if last_exception:
+        raise last_exception
+    raise ValueError("No models available to try.")
 
 
 async def generate_suggestions(
@@ -95,16 +141,16 @@ Format:
 """
 
     try:
-        response = client.models.generate_content(
-            model=settings.ai_model,  # e.g. gemini-2.5-flash
+        response = _generate_with_fallback(
+            client=client,
+            initial_model=settings.ai_model,
             contents=prompt,
             config={
                 "system_instruction": system_prompt,
                 "response_mime_type": "application/json",
             },
         )
-
-        data = json.loads(response.text)
+        data = _extract_json_from_text(response.text)
 
     except Exception:
         logger.exception("Gemini API failure")
@@ -112,7 +158,23 @@ Format:
 
     reply_suggestions = []
 
-    for s in data["suggestions"]:
+    # Robustly find the suggestions list
+    suggestions_data = data.get("suggestions", [])
+    if not suggestions_data:
+        # Fallback if the model didn't use the wrapper 'suggestions' key
+        if isinstance(data, list):
+            suggestions_data = data
+        elif "replies" in data:
+            suggestions_data = data["replies"]
+
+    for s in suggestions_data:
+        # Ensure we have required keys, skip malformed ones
+        if not isinstance(s, dict) or "text" not in s:
+            continue
+        # Default ID if not provided
+        if "id" not in s:
+            s["id"] = str(len(reply_suggestions) + 1)
+
         suggestion = ReplySuggestion(**s)
         suggestion.warnings = analyze_reply_safety(suggestion.text)
         reply_suggestions.append(suggestion)
@@ -124,7 +186,9 @@ async def rewrite_draft(request_params: RewriteDraftRequest) -> RewriteDraftResp
     settings = get_settings()
     client = genai.Client(api_key=settings.gemini_api_key)
 
-    mode = request_params.mode.value
+    mode = (
+        request_params.mode.value if hasattr(request_params.mode, "value") else request_params.mode
+    )
     language = request_params.language
 
     prompt = f"Original Text:\n{request_params.text}\n\n"
@@ -167,15 +231,16 @@ Return ONLY valid JSON in the following format:
 """
 
     try:
-        response = client.models.generate_content(
-            model=settings.ai_model,
+        response = _generate_with_fallback(
+            client=client,
+            initial_model=settings.ai_model,
             contents=prompt,
             config={
                 "system_instruction": system_prompt,
                 "response_mime_type": "application/json",
             },
         )
-        data = json.loads(response.text)
+        data = _extract_json_from_text(response.text)
         rewritten_text = data.get("text", "")
     except Exception:
         logger.exception("Gemini API failure during rewrite")
