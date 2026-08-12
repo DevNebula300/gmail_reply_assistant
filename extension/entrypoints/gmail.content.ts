@@ -219,7 +219,7 @@ export default defineContentScript({
             targetBox.focus();
             
             if (message.replace) {
-              document.execCommand('selectAll', false, null);
+              document.execCommand('selectAll', false, undefined);
             }
             
             // Format newlines to HTML line breaks

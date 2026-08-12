@@ -37,6 +37,7 @@ def _generate_with_fallback(client: genai.Client, initial_model: str, contents: 
     models_to_try = [
         initial_model,
         "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
     ]
     # Keep only unique models while preserving order
     seen = set()
